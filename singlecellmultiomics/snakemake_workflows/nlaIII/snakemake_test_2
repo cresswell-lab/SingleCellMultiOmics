@@ -49,15 +49,34 @@ def get_fastq_file_list(wildcards):
 def get_target_tagged_bam_list():
     return [f"processed/{library}/tagged.bam" for library in libraries]
 
+def get_target_count_table_list():
+    if len(counting_sliding_window_increments) == 1:
+        count_table_settings = [
+            (counting_bin_size, counting_sliding_window_increments[0])
+            for counting_bin_size in counting_bin_sizes
+        ]
+    elif len(counting_bin_sizes) == len(counting_sliding_window_increments):
+        count_table_settings = list(zip(
+            counting_bin_sizes, counting_sliding_window_increments
+        ))
+    else:
+        raise ValueError(
+            "counting_sliding_window_increments must contain one value or match "
+            "the number of counting_bin_sizes"
+        )
+
+    return [
+        f"processed/{library}/count_table_{counting_bin_size}_{counting_sliding_window_increment}.csv"
+        for library in libraries
+        for counting_bin_size, counting_sliding_window_increment in count_table_settings
+    ]
+
 ################## rules ##################
 
 rule all:
     input:
         get_target_tagged_bam_list(),
-        expand("processed/{library}/count_table_{counting_bin_size}_{counting_sliding_window_increment}.csv",
-            library=libraries,
-            counting_bin_size=counting_bin_sizes,
-            counting_sliding_window_increment=counting_sliding_window_increments),
+        get_target_count_table_list(),
         expand("processed/{library}/plots/ReadCount.png", library=libraries)
 
 
@@ -231,7 +250,7 @@ rule SCMO_library_stats:
         runtime="30h",
         slurm_partition="mediumq",
         qos="mediumq",
-        mem_mb=lambda wildcards, attempt: attempt * 16000
+        mem_mb=lambda wildcards, attempt: attempt * 32000
     shell:
         "libraryStatistics.py processed/{wildcards.library} -tagged_bam /tagged.bam > {log.stdout} 2> {log.stderr}"
 
