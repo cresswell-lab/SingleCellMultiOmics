@@ -195,7 +195,7 @@ rule SCMO_tagmultiome_NLA_parallel_scatter:
     conda:
         "SingleCellMultiOmics"
     resources:
-        runtime="48h",
+        runtime="72h",
         mem_mb=lambda wildcards, attempt: attempt * 24000,
         slurm_partition="longq",
         qos="longq"
@@ -250,7 +250,7 @@ rule SCMO_library_stats:
         runtime="30h",
         slurm_partition="mediumq",
         qos="mediumq",
-        mem_mb=lambda wildcards, attempt: attempt * 32000
+        mem_mb=lambda wildcards, attempt: attempt * 64000
     shell:
         "libraryStatistics.py processed/{wildcards.library} -tagged_bam /tagged.bam > {log.stdout} 2> {log.stderr}"
 
